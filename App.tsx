@@ -1,20 +1,33 @@
+import { useEffect, useState } from 'react';
+import { BackHandler } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { HomeScreen } from './src/screens/HomeScreen';
+import { ScannerScreen } from './src/screens/ScannerScreen';
+import { AssetScreen } from './src/screens/AssetScreen';
+
+type Screen = { name: 'home' } | { name: 'scan' } | { name: 'asset'; code: string };
 
 export default function App() {
+  const [screen, setScreen] = useState<Screen>({ name: 'home' });
+  const goHome = () => setScreen({ name: 'home' });
+  const goScan = () => setScreen({ name: 'scan' });
+
+  // Android back: from the scanner or an asset, return to Home instead of closing the app.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (screen.name === 'home') return false;
+      goHome();
+      return true;
+    });
+    return () => sub.remove();
+  }, [screen.name]);
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <>
+      {screen.name === 'home' && <HomeScreen onScan={goScan} />}
+      {screen.name === 'scan' && <ScannerScreen onCode={(code) => setScreen({ name: 'asset', code })} onBack={goHome} />}
+      {screen.name === 'asset' && <AssetScreen code={screen.code} onScanAgain={goScan} />}
+      <StatusBar style={screen.name === 'scan' ? 'light' : 'dark'} />
+    </>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

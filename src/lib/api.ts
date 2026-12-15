@@ -10,14 +10,22 @@ export type FetchResult =
 // A sleeping Render instance can take close to a minute to wake up.
 export const REQUEST_TIMEOUT_MS = 90_000;
 
+export interface FetchOptions {
+  baseUrl?: string;
+  // Lets the caller stop the request, e.g. when the user leaves the screen.
+  signal?: AbortSignal;
+}
+
 export async function fetchAssetByCode(
   code: string,
-  baseUrl: string = process.env.EXPO_PUBLIC_API_URL ?? '',
+  { baseUrl = process.env.EXPO_PUBLIC_API_URL ?? '', signal }: FetchOptions = {},
 ): Promise<FetchResult> {
   if (!baseUrl.trim()) return { kind: 'config' };
   const url = `${baseUrl.replace(/\/+$/, '')}/api/v1/assets/code/${encodeURIComponent(code)}`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const onCallerAbort = () => controller.abort();
+  signal?.addEventListener('abort', onCallerAbort);
   try {
     const res = await fetch(url, { signal: controller.signal });
     if (res.status === 404) return { kind: 'not-found' };
@@ -28,5 +36,6 @@ export async function fetchAssetByCode(
     return { kind: 'error' };
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', onCallerAbort);
   }
 }

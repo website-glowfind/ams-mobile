@@ -15,7 +15,7 @@ const ORG_NAMES: Record<string, string> = {
 };
 
 const fmtDate = (d?: string) =>
-  d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+  d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
 
 type Row = [label: string, value: string | undefined];
 
@@ -62,20 +62,21 @@ function Section({ title, rows }: { title: string; rows: Row[] }) {
   );
 }
 
-export function AssetScreen({ code, onScanAgain }: { code: string; onScanAgain: () => void }) {
+export function AssetScreen({ code, onScanAgain, onClose }: { code: string; onScanAgain: () => void; onClose: () => void }) {
   const [result, setResult] = useState<FetchResult | null>(null);
   const [waking, setWaking] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     const timer = setTimeout(() => setWaking(true), WAKING_AFTER_MS);
-    fetchAssetByCode(code).then((r) => {
+    fetchAssetByCode(code, { signal: controller.signal }).then((r) => {
       clearTimeout(timer);
-      if (!cancelled) setResult(r);
+      if (!controller.signal.aborted) setResult(r);
     });
+    // Leaving the screen stops the request instead of letting it run out the timeout.
     return () => {
-      cancelled = true;
+      controller.abort();
       clearTimeout(timer);
     };
   }, [code, attempt]);
@@ -96,17 +97,20 @@ export function AssetScreen({ code, onScanAgain }: { code: string; onScanAgain: 
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={colors.blue} />
-        {waking && <Text style={styles.body}>Ginigising ang server…</Text>}
+        {waking && <Text style={styles.body}>Waking up the server…</Text>}
+        <Pressable style={styles.secondary} onPress={onClose}>
+          <Text style={styles.secondaryText}>Cancel</Text>
+        </Pressable>
       </View>
     );
   }
 
   if (result.kind !== 'ok') {
     const message =
-      result.kind === 'not-found' ? `Walang asset na may code na ${code}.`
-      : result.kind === 'not-it' ? 'Hindi IT asset ito.'
-      : result.kind === 'config' ? 'Walang naka-set na API URL.'
-      : 'Walang internet o may problema sa server.';
+      result.kind === 'not-found' ? `No asset found with code ${code}.`
+      : result.kind === 'not-it' ? 'This is not an IT asset.'
+      : result.kind === 'config' ? 'The API URL is not set.'
+      : 'No internet connection, or the server is unavailable.';
     return (
       <View style={styles.center}>
         <Text style={styles.message}>{message}</Text>

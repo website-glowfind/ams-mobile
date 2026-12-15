@@ -32,6 +32,7 @@
   "private": true,
   "jest": {
     "preset": "jest-expo",
-    "testTimeout": 20000
+    "testTimeout": 20000,
+    "globalSetup": "./jest.global-setup.js"
   }
 }

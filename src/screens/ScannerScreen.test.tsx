@@ -39,8 +39,33 @@ describe('ScannerScreen', () => {
     const onCode = jest.fn();
     await render(<ScannerScreen onCode={onCode} onBack={jest.fn()} />);
     await scan('hello world');
-    expect(screen.getByText('Hindi asset QR ito.')).toBeOnTheScreen();
+    expect(screen.getByText('Not an asset QR code.')).toBeOnTheScreen();
     expect(onCode).not.toHaveBeenCalled();
+  });
+
+  it('ignores the QR that was just scanned for a moment after Scan Again', async () => {
+    jest.useFakeTimers();
+    try {
+      const onCode = jest.fn();
+      await render(<ScannerScreen onCode={onCode} onBack={jest.fn()} ignoreCode="KH-LAP-001" />);
+      await scan('https://x/asset/KH-LAP-001');
+      expect(onCode).not.toHaveBeenCalled();
+      expect(screen.queryByText('Not an asset QR code.')).toBeNull();
+      await act(() => {
+        jest.advanceTimersByTime(2000);
+      });
+      await scan('https://x/asset/KH-LAP-001');
+      expect(onCode).toHaveBeenCalledWith('KH-LAP-001');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('accepts a different QR right away after Scan Again', async () => {
+    const onCode = jest.fn();
+    await render(<ScannerScreen onCode={onCode} onBack={jest.fn()} ignoreCode="KH-LAP-001" />);
+    await scan('https://x/asset/KH-DT-002');
+    expect(onCode).toHaveBeenCalledWith('KH-DT-002');
   });
 
   it('re-checks the camera permission when returning from Settings', async () => {
@@ -51,7 +76,7 @@ describe('ScannerScreen', () => {
       return { remove: jest.fn() } as unknown as ReturnType<typeof AppState.addEventListener>;
     });
     await render(<ScannerScreen onCode={jest.fn()} onBack={jest.fn()} />);
-    expect(screen.getByText('Buksan ang Settings')).toBeOnTheScreen();
+    expect(screen.getByText('Open Settings')).toBeOnTheScreen();
     await act(() => onAppState?.('active'));
     expect(mockGetPermission).toHaveBeenCalled();
     spy.mockRestore();

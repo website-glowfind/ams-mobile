@@ -15,7 +15,7 @@ export function HomeScreen({ onScan }: { onScan: () => void }) {
           <Text style={styles.buttonText}>Scan QR</Text>
         </LinearGradient>
       </Pressable>
-      <Text style={styles.hint}>I-scan ang QR code na nakadikit sa IT asset.</Text>
+      <Text style={styles.hint}>Scan the QR code on an IT asset.</Text>
     </View>
   );
 }

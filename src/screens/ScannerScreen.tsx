@@ -5,14 +5,24 @@ import { parseAssetCode } from '../lib/parseAssetCode';
 import { colors } from '../theme';
 
 const INVALID_MESSAGE_MS = 2000;
+// After Scan Again the same QR is often still in view: ignore it briefly so the user isn't bounced straight back.
+const IGNORE_REPEAT_MS = 2000;
 
-export function ScannerScreen({ onCode, onBack }: { onCode: (code: string) => void; onBack: () => void }) {
+export function ScannerScreen({ onCode, onBack, ignoreCode }: { onCode: (code: string) => void; onBack: () => void; ignoreCode?: string }) {
   const [permission, requestPermission, getPermission] = useCameraPermissions();
   const [invalid, setInvalid] = useState(false);
   // The camera reports the same QR many times per second: accept only the first valid one,
   // and pause briefly after an invalid one so the warning stays readable.
   const locked = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const ignoring = useRef(ignoreCode);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      ignoring.current = undefined;
+    }, IGNORE_REPEAT_MS);
+    return () => clearTimeout(t);
+  }, []);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -26,8 +36,9 @@ export function ScannerScreen({ onCode, onBack }: { onCode: (code: string) => vo
 
   const handleScan = ({ data }: { data: string }) => {
     if (locked.current) return;
-    locked.current = true;
     const code = parseAssetCode(data);
+    if (code && code === ignoring.current) return;
+    locked.current = true;
     if (code) {
       onCode(code);
       return;
@@ -44,19 +55,19 @@ export function ScannerScreen({ onCode, onBack }: { onCode: (code: string) => vo
   if (!permission.granted) {
     return (
       <View style={styles.center}>
-        <Text style={styles.title}>Kailangan ang camera</Text>
-        <Text style={styles.body}>Payagan ang camera para ma-scan ang QR ng asset.</Text>
+        <Text style={styles.title}>Camera access needed</Text>
+        <Text style={styles.body}>Allow camera access to scan asset QR codes.</Text>
         {permission.canAskAgain ? (
           <Pressable style={styles.primary} onPress={requestPermission}>
-            <Text style={styles.primaryText}>Payagan ang Camera</Text>
+            <Text style={styles.primaryText}>Allow Camera</Text>
           </Pressable>
         ) : (
           <Pressable style={styles.primary} onPress={() => Linking.openSettings()}>
-            <Text style={styles.primaryText}>Buksan ang Settings</Text>
+            <Text style={styles.primaryText}>Open Settings</Text>
           </Pressable>
         )}
         <Pressable style={styles.secondary} onPress={onBack}>
-          <Text style={styles.secondaryText}>Bumalik</Text>
+          <Text style={styles.secondaryText}>Back</Text>
         </Pressable>
       </View>
     );
@@ -72,11 +83,11 @@ export function ScannerScreen({ onCode, onBack }: { onCode: (code: string) => vo
       />
       <View style={styles.overlay} pointerEvents="box-none">
         <Pressable style={styles.back} onPress={onBack}>
-          <Text style={styles.backText}>‹ Bumalik</Text>
+          <Text style={styles.backText}>‹ Back</Text>
         </Pressable>
         <View style={styles.frame} />
         <Text style={invalid ? styles.warning : styles.hint}>
-          {invalid ? 'Hindi asset QR ito.' : 'Itapat ang camera sa QR ng IT asset.'}
+          {invalid ? 'Not an asset QR code.' : 'Point the camera at the QR code on an IT asset.'}
         </Text>
       </View>
     </View>

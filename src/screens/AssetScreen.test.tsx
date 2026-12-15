@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AssetScreen } from './AssetScreen';
 import { fetchAssetByCode, type FetchResult } from '../lib/api';
 
@@ -17,36 +17,53 @@ describe('AssetScreen', () => {
   it('shows the waking message when the server is slow', async () => {
     jest.useFakeTimers();
     mockedFetch.mockReturnValue(new Promise<FetchResult>(() => {}));
-    await render(<AssetScreen code="KH-DT-001" onScanAgain={jest.fn()} />);
-    expect(screen.queryByText('Ginigising ang server…')).toBeNull();
+    await render(<AssetScreen code="KH-DT-001" onScanAgain={jest.fn()} onClose={jest.fn()} />);
+    expect(screen.queryByText('Waking up the server…')).toBeNull();
     await act(() => {
       jest.advanceTimersByTime(5000);
     });
-    expect(screen.getByText('Ginigising ang server…')).toBeOnTheScreen();
+    expect(screen.getByText('Waking up the server…')).toBeOnTheScreen();
+  });
+
+  it('lets the user cancel while waiting', async () => {
+    mockedFetch.mockReturnValue(new Promise<FetchResult>(() => {}));
+    const onClose = jest.fn();
+    await render(<AssetScreen code="KH-DT-001" onScanAgain={jest.fn()} onClose={onClose} />);
+    await fireEvent.press(screen.getByText('Cancel'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops the request when the screen closes', async () => {
+    mockedFetch.mockReturnValue(new Promise<FetchResult>(() => {}));
+    await render(<AssetScreen code="KH-DT-001" onScanAgain={jest.fn()} onClose={jest.fn()} />);
+    const signal = mockedFetch.mock.calls[0][1]?.signal;
+    expect(signal?.aborted).toBe(false);
+    await screen.unmount();
+    expect(signal?.aborted).toBe(true);
   });
 
   it('says when no asset has the code', async () => {
     mockedFetch.mockResolvedValue({ kind: 'not-found' });
-    await render(<AssetScreen code="NOPE-000" onScanAgain={jest.fn()} />);
-    expect(await screen.findByText('Walang asset na may code na NOPE-000.')).toBeOnTheScreen();
+    await render(<AssetScreen code="NOPE-000" onScanAgain={jest.fn()} onClose={jest.fn()} />);
+    expect(await screen.findByText('No asset found with code NOPE-000.')).toBeOnTheScreen();
   });
 
   it('says when the asset is not an IT asset', async () => {
     mockedFetch.mockResolvedValue({ kind: 'not-it', asset: { deviceCode: 'CV-AP-014', assetType: 'General' } });
-    await render(<AssetScreen code="CV-AP-014" onScanAgain={jest.fn()} />);
-    expect(await screen.findByText('Hindi IT asset ito.')).toBeOnTheScreen();
+    await render(<AssetScreen code="CV-AP-014" onScanAgain={jest.fn()} onClose={jest.fn()} />);
+    expect(await screen.findByText('This is not an IT asset.')).toBeOnTheScreen();
   });
 
   it('says when the API URL is not set', async () => {
     mockedFetch.mockResolvedValue({ kind: 'config' });
-    await render(<AssetScreen code="KH-DT-001" onScanAgain={jest.fn()} />);
-    expect(await screen.findByText('Walang naka-set na API URL.')).toBeOnTheScreen();
+    await render(<AssetScreen code="KH-DT-001" onScanAgain={jest.fn()} onClose={jest.fn()} />);
+    expect(await screen.findByText('The API URL is not set.')).toBeOnTheScreen();
   });
 
   it('offers Try Again on an error', async () => {
     mockedFetch.mockResolvedValue({ kind: 'error' });
-    await render(<AssetScreen code="KH-DT-001" onScanAgain={jest.fn()} />);
-    expect(await screen.findByText('Walang internet o may problema sa server.')).toBeOnTheScreen();
+    await render(<AssetScreen code="KH-DT-001" onScanAgain={jest.fn()} onClose={jest.fn()} />);
+    expect(await screen.findByText('No internet connection, or the server is unavailable.')).toBeOnTheScreen();
     expect(screen.getByText('Try Again')).toBeOnTheScreen();
   });
 
@@ -59,7 +76,7 @@ describe('AssetScreen', () => {
         purchaseDate: '2026-07-29T00:00:00.000Z',
       },
     });
-    await render(<AssetScreen code="KH-DT-001" onScanAgain={jest.fn()} />);
+    await render(<AssetScreen code="KH-DT-001" onScanAgain={jest.fn()} onClose={jest.fn()} />);
     expect(await screen.findByText('Khealth Corporation')).toBeOnTheScreen();
     expect(screen.getByText('Freo, Denvher M.')).toBeOnTheScreen();
     expect(screen.getByText('GMKTec / NucBox K10')).toBeOnTheScreen();

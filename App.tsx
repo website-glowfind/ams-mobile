@@ -5,7 +5,7 @@ import { HomeScreen } from './src/screens/HomeScreen';
 import { ScannerScreen } from './src/screens/ScannerScreen';
 import { AssetScreen } from './src/screens/AssetScreen';
 
-type Screen = { name: 'home' } | { name: 'scan' } | { name: 'asset'; code: string };
+type Screen = { name: 'home' } | { name: 'scan'; ignoreCode?: string } | { name: 'asset'; code: string };
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
@@ -25,8 +25,12 @@ export default function App() {
   return (
     <>
       {screen.name === 'home' && <HomeScreen onScan={goScan} />}
-      {screen.name === 'scan' && <ScannerScreen onCode={(code) => setScreen({ name: 'asset', code })} onBack={goHome} />}
-      {screen.name === 'asset' && <AssetScreen code={screen.code} onScanAgain={goScan} />}
+      {screen.name === 'scan' && (
+        <ScannerScreen ignoreCode={screen.ignoreCode} onCode={(code) => setScreen({ name: 'asset', code })} onBack={goHome} />
+      )}
+      {screen.name === 'asset' && (
+        <AssetScreen code={screen.code} onScanAgain={() => setScreen({ name: 'scan', ignoreCode: screen.code })} onClose={goHome} />
+      )}
       <StatusBar style={screen.name === 'scan' ? 'light' : 'dark'} />
     </>
   );

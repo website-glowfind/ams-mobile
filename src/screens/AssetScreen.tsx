@@ -105,6 +105,7 @@ export function AssetScreen({ code, onScanAgain }: { code: string; onScanAgain: 
     const message =
       result.kind === 'not-found' ? `Walang asset na may code na ${code}.`
       : result.kind === 'not-it' ? 'Hindi IT asset ito.'
+      : result.kind === 'config' ? 'Walang naka-set na API URL.'
       : 'Walang internet o may problema sa server.';
     return (
       <View style={styles.center}>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { parseAssetCode } from '../lib/parseAssetCode';
 import { colors } from '../theme';
@@ -7,7 +7,7 @@ import { colors } from '../theme';
 const INVALID_MESSAGE_MS = 2000;
 
 export function ScannerScreen({ onCode, onBack }: { onCode: (code: string) => void; onBack: () => void }) {
-  const [permission, requestPermission] = useCameraPermissions();
+  const [permission, requestPermission, getPermission] = useCameraPermissions();
   const [invalid, setInvalid] = useState(false);
   // The camera reports the same QR many times per second: accept only the first valid one,
   // and pause briefly after an invalid one so the warning stays readable.
@@ -15,6 +15,14 @@ export function ScannerScreen({ onCode, onBack }: { onCode: (code: string) => vo
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  // The permission hook only reads on mount: re-check when the user comes back from Settings.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') getPermission();
+    });
+    return () => sub.remove();
+  }, [getPermission]);
 
   const handleScan = ({ data }: { data: string }) => {
     if (locked.current) return;

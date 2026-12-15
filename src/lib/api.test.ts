@@ -52,6 +52,12 @@ describe('fetchAssetByCode', () => {
     expect(fn.mock.calls[0][0]).toBe('https://api.test/api/v1/assets/code/KH-LAP-001');
   });
 
+  it('reports a missing API URL instead of a network error', async () => {
+    const fn = mockFetch(200, {});
+    await expect(fetchAssetByCode('KH-LAP-001', '')).resolves.toEqual({ kind: 'config' });
+    expect(fn).not.toHaveBeenCalled();
+  });
+
   it('waits up to 90 seconds for a sleeping server', () => {
     expect(REQUEST_TIMEOUT_MS).toBe(90000);
   });

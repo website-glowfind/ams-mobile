@@ -4,6 +4,7 @@ export type FetchResult =
   | { kind: 'ok'; asset: PublicAsset }
   | { kind: 'not-it'; asset: PublicAsset }
   | { kind: 'not-found' }
+  | { kind: 'config' }
   | { kind: 'error' };
 
 // A sleeping Render instance can take close to a minute to wake up.
@@ -13,6 +14,7 @@ export async function fetchAssetByCode(
   code: string,
   baseUrl: string = process.env.EXPO_PUBLIC_API_URL ?? '',
 ): Promise<FetchResult> {
+  if (!baseUrl.trim()) return { kind: 'config' };
   const url = `${baseUrl.replace(/\/+$/, '')}/api/v1/assets/code/${encodeURIComponent(code)}`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);

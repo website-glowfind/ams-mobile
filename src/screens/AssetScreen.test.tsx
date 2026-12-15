@@ -37,6 +37,12 @@ describe('AssetScreen', () => {
     expect(await screen.findByText('Hindi IT asset ito.')).toBeOnTheScreen();
   });
 
+  it('says when the API URL is not set', async () => {
+    mockedFetch.mockResolvedValue({ kind: 'config' });
+    await render(<AssetScreen code="KH-DT-001" onScanAgain={jest.fn()} />);
+    expect(await screen.findByText('Walang naka-set na API URL.')).toBeOnTheScreen();
+  });
+
   it('offers Try Again on an error', async () => {
     mockedFetch.mockResolvedValue({ kind: 'error' });
     await render(<AssetScreen code="KH-DT-001" onScanAgain={jest.fn()} />);

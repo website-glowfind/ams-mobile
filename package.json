@@ -8,6 +8,7 @@
     "expo-linear-gradient": "~58.0.4",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.6",
+    "expo-updates": "~58.0.23",
     "react": "19.3.0",
     "react-native": "0.88.2"
   },
@@ -27,7 +28,9 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "test": "jest",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "build:apk": "npx eas-cli build -p android --profile preview",
+    "update": "npx eas-cli update --channel preview --environment preview --platform android"
   },
   "private": true,
   "jest": {

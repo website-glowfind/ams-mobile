@@ -15,7 +15,10 @@
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.CAMERA"
-      ]
+      ],
+      "runtimeVersion": {
+        "policy": "appVersion"
+      }
     },
     "plugins": [
       [
@@ -40,6 +43,9 @@
         "projectId": "d03095e8-aa57-481b-89cc-9484bfebaa32"
       }
     },
-    "owner": "glowfind"
+    "owner": "glowfind",
+    "updates": {
+      "url": "https://u.expo.dev/d03095e8-aa57-481b-89cc-9484bfebaa32"
+    }
   }
 }

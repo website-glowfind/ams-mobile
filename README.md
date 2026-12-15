@@ -32,18 +32,36 @@ npx expo lint
 
 ## Build the APK
 
-1. `eas.json` already sets `build.preview.env.EXPO_PUBLIC_API_URL`; change it there if the API moves. `.env` is not uploaded to the build server.
-2. Sign in to your own Expo account and link the project (first time only):
+The API URL for builds and updates comes from the `EXPO_PUBLIC_API_URL` variable in the EAS **preview** environment (expo.dev → project → Environment variables). `.env` is only for local development and is not uploaded. If the API moves, change the variable there:
+
+```bash
+npx eas-cli env:update --environment preview --variable-name EXPO_PUBLIC_API_URL --value https://new-url
+```
+
+1. Sign in to the Expo account (first time on a computer):
 
    ```bash
    npx eas-cli login
-   npx eas-cli init
    ```
 
-3. Build:
+2. Build:
 
    ```bash
-   npx eas-cli build -p android --profile preview
+   npm run build:apk
    ```
 
-When the build finishes, EAS gives you a link to the `.apk`. Open it on the Android phone and install it. You may need to allow "Install unknown apps".
+When the build finishes, download the `.apk` from the build page (⋮ → Download) and keep a copy: EAS deletes it after 14 days on the free plan. Installing it may need "Install unknown apps".
+
+## Ship changes without a new APK (EAS Update)
+
+Phones running an APK built with EAS Update download new JavaScript on launch and apply it on the next launch.
+
+```bash
+npm run update -- --message "What changed"
+```
+
+Updates cover JavaScript and assets only: screens, text, styling, logic. Build and hand out a new APK instead when you:
+
+- add or upgrade a native package (`npx expo install ...`) or upgrade the Expo SDK,
+- change native settings in `app.json` (permissions, icon, splash, package name, plugins),
+- change `version` in `app.json`. The runtime version follows `version`, so updates only reach builds with the same `version`.

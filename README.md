@@ -11,7 +11,7 @@ npm install
 Put the API's Render origin (without `/api/v1`) in `.env`:
 
 ```
-EXPO_PUBLIC_API_URL=https://xxxx.onrender.com
+EXPO_PUBLIC_API_URL=https://careview-ims.onrender.com
 ```
 
 ## Run on a phone (Expo Go)
@@ -32,7 +32,7 @@ npx expo lint
 
 ## Build the APK
 
-1. In `eas.json`, set `build.preview.env.EXPO_PUBLIC_API_URL` to the same Render origin. `.env` is not uploaded to the build server.
+1. `eas.json` already sets `build.preview.env.EXPO_PUBLIC_API_URL`; change it there if the API moves. `.env` is not uploaded to the build server.
 2. Sign in to your own Expo account and link the project (first time only):
 
    ```bash
